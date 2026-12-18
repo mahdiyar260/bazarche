@@ -1,0 +1,136 @@
+
+import asyncpg
+
+from app.core.security import verify_password
+from app.schemas.vendor_schema import VendorCreateRequest, VendorUpdateRequest
+from app.core.permissions import ensure_owner_or_admin
+from app.repositories import vendor_repo, user_repo
+from app.core.exceptions import (
+    ConflictError,
+    NotFoundError, UnauthorizedError
+)
+
+async def create_vendor(
+        conn: asyncpg.Connection,
+        owner_id: int,
+        data: VendorCreateRequest
+) -> dict:
+    existing_owner = await vendor_repo.get_vendor_by_owner_id(conn, owner_id)
+    if existing_owner:
+        raise ConflictError(
+            message="You already have a vendor store.",
+            code="VENDOR_ALREADY_EXISTS"
+        )
+
+    existing_slug = await vendor_repo.get_vendor_by_slug(conn, data.slug)
+    if existing_slug:
+        raise ConflictError(
+            message="This vendor slug is already taken.",
+            code="VENDOR_SLUG_TAKEN"
+        )
+
+    vendor = await vendor_repo.create_vendor(
+        conn=conn,
+        owner_id=owner_id,
+        title=data.title,
+        slug=data.slug,
+        description=data.description,
+    )
+    return dict(vendor)
+
+async def list_active_vendors(
+        conn: asyncpg.Connection,
+        limit: int = 20,
+        offset: int = 0,
+) -> list[dict]:
+    rows = await vendor_repo.list_vendors(conn, limit, offset)
+    return [dict(row) for row in rows]
+
+async def get_vendor_by_slug(
+        conn: asyncpg.Connection,
+        slug: str
+) -> dict:
+    vendor = await vendor_repo.get_vendor_by_slug(conn, slug)
+    if not vendor or not vendor["is_active"]:
+        raise NotFoundError(
+            message="Vendor not found.",
+            code="VENDOR_NOT_FOUND"
+        )
+    return dict(vendor)
+
+async def update_vendor(
+        conn: asyncpg.Connection,
+        vendor_id: int,
+        current_user: dict,
+        data: VendorUpdateRequest
+) -> dict:
+    vendor = await vendor_repo.get_vendor_by_id(conn, vendor_id)
+    if not vendor:
+        raise NotFoundError(
+            message="Vendor not found.",
+            code="VENDOR_NOT_FOUND"
+        )
+
+    ensure_owner_or_admin(
+        user=current_user,
+        owner_id=vendor["owner_id"],
+        message="You don't have permission to update this vendor.",
+        code="VENDOR_PERMISSION_DENIED",
+    )
+
+    updated = await vendor_repo.update_vendor(
+        conn=conn,
+        vendor_id=vendor_id,
+        title=data.title,
+        description=data.description,
+        is_active=data.is_active,
+    )
+
+    assert updated is not None
+    return dict(updated)
+
+async def get_my_vendor(
+        conn: asyncpg.Connection,
+        owner_id: int
+) -> dict:
+    vendor = await vendor_repo.get_vendor_by_owner_id(
+        conn=conn,
+        owner_id=owner_id
+    )
+    if not vendor:
+        raise NotFoundError(
+            message="Vendor not found.",
+            code="VENDOR_NOT_FOUND"
+        )
+    return dict(vendor)
+
+async def delete_vendor(
+        conn: asyncpg.Connection,
+        vendor_id: int,
+        current_user: dict,
+        password: str
+) -> dict:
+    vendor = await vendor_repo.get_vendor_by_id(conn, vendor_id)
+    if not vendor or not vendor["is_active"]:
+        raise NotFoundError(
+            message="Vendor not found.",
+            code="VENDOR_NOT_FOUND"
+        )
+
+    ensure_owner_or_admin(
+        user=current_user,
+        owner_id=vendor["owner_id"],
+        message="You don't have permission to delete this vendor.",
+        code="VENDOR_PERMISSION_DENIED",
+    )
+
+    user = await user_repo.get_user_by_id(conn, current_user["id"])
+    if not user or not verify_password(password, user["password_hash"]):
+        raise UnauthorizedError(
+            message="Invalid password.",
+            code="INVALID_PASSWORD"
+        )
+
+    deactivated = await vendor_repo.deactivate_vendor(conn, vendor_id)
+    assert deactivated is not None
+    return dict(deactivated)
