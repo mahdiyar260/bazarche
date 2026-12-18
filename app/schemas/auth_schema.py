@@ -1,5 +1,4 @@
 
-from datetime import datetime
 from pydantic import BaseModel, EmailStr, Field
 
 
@@ -16,11 +15,3 @@ class UserLoginRequest(BaseModel):
 class TokenResponse(BaseModel):
     access_token: str
     token_type: str = "bearer"
-
-class UserResponse(BaseModel):
-    id: int
-    username: str
-    email: EmailStr
-    city: str | None
-    wallet_balance: int
-    created_at: datetime

@@ -1,10 +1,15 @@
 
 from contextlib import asynccontextmanager
+from fastapi.responses import JSONResponse
 from app.core.config import get_settings
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 
+from app.core.exceptions import AppException
 from app.db.session import db
+
 from app.api.v1.auth import router as auth_router
+from app.api.v1.user import router as user_router
+from app.api.v1.vendor import router as vendor_router
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -18,8 +23,24 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
+@app.exception_handler(AppException)
+async def exception_handler(
+        request: Request,
+        exc: AppException
+) -> JSONResponse:
+    return JSONResponse(
+        status_code=exc.status_code,
+        content={
+            "error": exc.code,
+            "message": exc.message,
+            "path": request.url.path,
+        }
+    )
+
 @app.get("/health", tags=["Health"])
 async def health():
     return {"status": "ok"}
 
 app.include_router(auth_router, prefix="/api/v1")
+app.include_router(user_router, prefix="/api/v1")
+app.include_router(vendor_router, prefix="/api/v1")

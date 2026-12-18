@@ -1,10 +1,14 @@
 
-from fastapi import HTTPException, status
 import asyncpg
 
+from app.core.exceptions import ConflictError, UnauthorizedError
 from app.core.security import create_access_token, hash_password, verify_password
 from app.repositories import user_repo
-from app.schemas.auth import TokenResponse, UserLoginRequest, UserRegisterRequest
+from app.schemas.auth_schema import (
+    TokenResponse,
+    UserLoginRequest,
+    UserRegisterRequest
+)
 
 async def register_user(
         conn: asyncpg.Connection,
@@ -17,16 +21,16 @@ async def register_user(
     )
 
     if existing:
-        raise HTTPException(
-            status_code=status.HTTP_409_CONFLICT,
-            detail="Username or email already registered."
+        raise ConflictError(
+            message="Username or email already registered.",
+            code="USER_ALREADY_EXISTS"
         )
 
     hashed_pw = hash_password(data.password)
     user = await user_repo.create_user(
         conn=conn,
         username=data.username,
-        email=str((data.email)),
+        email=str(data.email),
         password_hash=hashed_pw,
         city=data.city,
     )
@@ -36,15 +40,12 @@ async def login_user(
         conn: asyncpg.Connection,
         data: UserLoginRequest
 ) -> TokenResponse:
-    user = await user_repo.get_user_by_username(
-        conn,
-        data.username
-    )
+    user = await user_repo.get_user_by_username(conn, data.username)
 
-    if not user or not verify_password(data.password, user['password_hash']):
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Incorrect username or password."
+    if not user or not user["is_active"] or not verify_password(data.password, user['password_hash']):
+        raise UnauthorizedError(
+            message="Incorrect username or password.",
+            code="INVALID_CREDENTIALS"
         )
 
     token = create_access_token(subject=user['id'])
