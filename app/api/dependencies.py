@@ -31,10 +31,10 @@ async def get_current_user(
         if sub is None:
             raise credentials_exception
         user_id = int(sub)
-    except (jwt.ExpiredSignatureError, ValueError):
+    except (jwt.InvalidTokenError, ValueError):
         raise credentials_exception
 
     user = await user_repo.get_user_by_id(conn, user_id)
-    if user is None:
+    if user is None or not user["is_active"]:
         raise credentials_exception
     return dict(user)
