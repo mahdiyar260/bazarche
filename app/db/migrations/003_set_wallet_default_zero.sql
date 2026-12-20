@@ -1,5 +1,5 @@
 ALTER TABLE users
-    ALTER COLUMN wallet_balance SET DEFAULT 0;
+    ALTER COLUMN wallet_balance SET DEFAULT 0,
     ADD CONSTRAINT chk_users_role CHECK (role IN ('user', 'admin'));
 
 ALTER TABLE orders

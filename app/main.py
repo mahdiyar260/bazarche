@@ -11,6 +11,7 @@ from app.api.v1.auth import router as auth_router
 from app.api.v1.user import router as user_router
 from app.api.v1.vendor import router as vendor_router
 from app.api.v1.product import router as product_router
+from app.api.v1.wallet import router as wallet_router
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -46,3 +47,4 @@ app.include_router(auth_router, prefix="/api/v1")
 app.include_router(user_router, prefix="/api/v1")
 app.include_router(vendor_router, prefix="/api/v1")
 app.include_router(product_router, prefix="/api/v1")
+app.include_router(wallet_router, prefix="/api/v1")
