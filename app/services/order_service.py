@@ -5,6 +5,7 @@ from app.core.exceptions import AppException, ConflictError, NotFoundError
 from app.repositories import order_repo, cart_repo, wallet_repo
 from app.schemas.order_schema import OrderCheckoutRequest
 from app.core.permissions import ensure_owner_or_admin
+from app.core.cache import get_cache
 
 
 #The most professional function in this project!
@@ -111,6 +112,9 @@ async def checkout(
             message="Order with this idempotency key already exists.",
             code="DUPLICATE_ORDER",
         )
+
+    keys = {f"product:detail:{item['product_id']}" for item in cart_items}
+    await get_cache().delete_keys(*keys)
 
     return {
         **dict(order),

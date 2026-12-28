@@ -4,11 +4,23 @@ import asyncpg
 from app.core.exceptions import AppException, NotFoundError, PermissionDeniedError
 from app.core.permissions import ensure_owner_or_admin
 from app.repositories import product_repo, vendor_repo
+from app.core.cache import get_cache
+from app.db.session import db
 from app.schemas.product_schema import (
     ProductCreateRequest,
     ProductUpdateRequest,
     ProductRatingRequest
 )
+
+class ProductCachePolicy:
+    LIST_NAMESPACE = "products:list"
+    HOT_MAX_LIMIT = 50
+    HOT_MAX_OFFSET = 40
+    LIST_HOT_TTL = 60
+    LIST_FILTER_TTL = 45
+    LIST_SEARCH_TTL = 30
+    DETAIL_TTL = 45
+    MISSING_TTL = 15
 
 
 async def create_product(
@@ -37,10 +49,16 @@ async def create_product(
         price=data.price,
         stock=data.stock,
     )
-    return dict(product)
+    result = dict(product)
+
+    cache = get_cache()
+    await cache.delete_keys(f"product:detail:{result['id']}")
+    await cache.bump_namespace_version(ProductCachePolicy.LIST_NAMESPACE)
+
+    return result
 
 async def list_public_products(
-        conn: asyncpg.Connection,
+        # without conn
         q: str | None = None,
         vendor_id: int | None = None,
         min_price: int | None = None,
@@ -57,18 +75,58 @@ async def list_public_products(
             status_code=400
         )
 
-    rows = await product_repo.list_products(
-        conn=conn,
-        q=q,
-        vendor_id=vendor_id,
-        min_price=min_price,
-        max_price=max_price,
-        in_stock=in_stock,
-        sort_by=sort_by,
-        limit=limit,
-        offset=offset
+    async def load_from_db() -> list[dict]:
+        async with db.get_pool().acquire() as conn:
+            rows = await product_repo.list_products(
+                conn=conn,
+                q=q,
+                vendor_id=vendor_id,
+                min_price=min_price,
+                max_price=max_price,
+                in_stock=in_stock,
+                sort_by=sort_by,
+                limit=limit,
+                offset=offset
+            )
+            return [dict(row) for row in rows]
+
+    if limit > ProductCachePolicy.HOT_MAX_LIMIT or offset > ProductCachePolicy.HOT_MAX_OFFSET:
+        return await load_from_db()
+    cache = get_cache()
+    version = await cache.get_namespace_version(ProductCachePolicy.LIST_NAMESPACE)
+    key = cache.build_list_key(
+        ProductCachePolicy.LIST_NAMESPACE,
+        version,
+        {
+            "q": q,
+            "vendor_id": vendor_id,
+            "min_price": min_price,
+            "max_price": max_price,
+            "in_stock": in_stock,
+            "sort_by": sort_by,
+            "limit": limit,
+            "offset": offset,
+        },
     )
-    return [dict(row) for row in rows]
+
+    if q and q.strip():
+        ttl = ProductCachePolicy.LIST_SEARCH_TTL
+    elif (
+            vendor_id is not None
+            or min_price is not None
+            or max_price is not None
+            or in_stock is not None
+    ):
+        ttl = ProductCachePolicy.LIST_FILTER_TTL
+    else:
+        ttl = ProductCachePolicy.LIST_HOT_TTL
+
+    return await cache.get_or_load(
+        key=key,
+        ttl=ttl,
+        loader=load_from_db,
+        use_lock=(offset == 0),
+    )
 
 async def list_my_products(
         conn: asyncpg.Connection,
@@ -92,16 +150,29 @@ async def list_my_products(
     return [dict(row) for row in rows]
 
 async def get_public_product_by_id(
-        conn: asyncpg.Connection,
+        # without conn,
         product_id: int
 ) -> dict:
-    product = await product_repo.get_product_by_id(conn, product_id)
-    if not product or not product["is_active"] or not product["vendor_is_active"]:
+    async def load_from_db() -> dict | None:
+        async with db.get_pool().acquire() as conn:
+            product = await product_repo.get_product_by_id(conn, product_id)
+            if not product or not product["is_active"] or not product["vendor_is_active"]:
+                return None
+            return dict(product)
+
+    product = await get_cache().get_or_load(
+        key=f"product:detail:{product_id}",
+        ttl=ProductCachePolicy.DETAIL_TTL,
+        loader=load_from_db,
+        missing_ttl=ProductCachePolicy.MISSING_TTL,
+    )
+    if product is None:
         raise NotFoundError(
             message="Product not found.",
             code="PRODUCT_NOT_FOUND",
         )
-    return dict(product)
+
+    return product
 
 async def update_product(
         conn: asyncpg.Connection,
@@ -133,7 +204,12 @@ async def update_product(
         is_active=data.is_active,
     )
     assert updated is not None
-    return dict(updated)
+    result = dict(updated)
+
+    cache = get_cache()
+    await cache.delete_keys(f"product:detail:{product_id}")
+    await cache.bump_namespace_version(ProductCachePolicy.LIST_NAMESPACE)
+    return result
 
 async def delete_product(
         conn: asyncpg.Connection,
@@ -156,7 +232,12 @@ async def delete_product(
 
     deactivated = await product_repo.deactivate_product(conn, product_id)
     assert deactivated is not None
-    return dict(deactivated)
+    result = dict(deactivated)
+
+    cache = get_cache()
+    await cache.delete_keys(f"product:detail:{product_id}")
+    await cache.bump_namespace_version(ProductCachePolicy.LIST_NAMESPACE)
+    return result
 
 async def rate_product(
         conn: asyncpg.Connection,
@@ -186,10 +267,13 @@ async def rate_product(
         )
         stats_row = await product_repo.recalculate_product_ratings(conn, product_id)
         assert stats_row is not None
-        return {
+        result = {
             "product_id": product_id,
             "score": rating_row["score"],
             "rating": stats_row["rating"],
             "rating_count": stats_row["rating_count"],
             "updated_at": rating_row["updated_at"],
         }
+
+    await get_cache().delete_keys(f"product:detail:{product_id}")
+    return result

@@ -44,10 +44,10 @@ async def list_products(
         ] = Query(default="newest"),
         limit: int = Query(default=20, ge=1, le=100),
         offset: int = Query(default=0, ge=0),
-        conn: asyncpg.Connection = Depends(get_db),
+        #conn: asyncpg.Connection = Depends(get_db),
 ):
     return await product_service.list_public_products(
-        conn=conn,
+        #conn=conn,
         q=q,
         vendor_id=vendor_id,
         min_price=min_price,
@@ -75,10 +75,10 @@ async def list_my_products(
 @router.get("/{product_id}", response_model=ProductResponse, status_code=status.HTTP_200_OK)
 async def get_product(
         product_id: int,
-        conn: asyncpg.Connection = Depends(get_db),
+        #conn: asyncpg.Connection = Depends(get_db),
 ):
     return await product_service.get_public_product_by_id(
-        conn=conn,
+        #conn=conn,
         product_id=product_id,
     )
 

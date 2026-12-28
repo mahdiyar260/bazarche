@@ -30,10 +30,10 @@ async def list_vendors(
         q: str | None = Query(default=None, max_length=150),
         limit: int = Query(default=20, ge=1, le=100),
         offset: int = Query(default=0, ge=0),
-        conn: asyncpg.Connection = Depends(get_db),
+        #conn: asyncpg.Connection = Depends(get_db),
 ):
     return await vendor_service.list_active_vendors(
-        conn=conn,
+        #conn=conn,
         q=q,
         limit=limit,
         offset=offset,
@@ -52,10 +52,10 @@ async def get_my_vendor(
 @router.get("/{slug}", response_model=VendorResponse, status_code=status.HTTP_200_OK)
 async def get_vendor(
         slug: str,
-        conn: asyncpg.Connection = Depends(get_db),
+        #conn: asyncpg.Connection = Depends(get_db),
 ):
     return await vendor_service.get_vendor_by_slug(
-        conn=conn,
+        #conn=conn,
         slug=slug,
     )
 

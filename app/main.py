@@ -4,6 +4,7 @@ from fastapi.responses import JSONResponse
 from app.core.config import get_settings
 from fastapi import FastAPI, Request
 
+from app.core.redis_client import get_redis_client
 from app.core.exceptions import AppException
 from app.db.session import db
 
@@ -18,7 +19,12 @@ from app.api.v1.order import router as order_router
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     await db.connect()
+    if get_settings().CACHE_ENABLED:
+        await get_redis_client().connect()
+
     yield
+
+    await get_redis_client().disconnect()
     await db.disconnect()
 
 app = FastAPI(
@@ -43,7 +49,18 @@ async def exception_handler(
 
 @app.get("/health", tags=["Health"])
 async def health():
-    return {"status": "ok"}
+    redis_status = "disabled"
+    if get_settings().CACHE_ENABLED:
+        client = get_redis_client().get_client()
+        if client is None:
+            redis_status = "down"
+        else:
+            try:
+                await client.ping()
+                redis_status = "ok"
+            except Exception:
+                redis_status = "down"
+    return {"status": "ok", "redis": redis_status}
 
 app.include_router(auth_router, prefix="/api/v1")
 app.include_router(user_router, prefix="/api/v1")

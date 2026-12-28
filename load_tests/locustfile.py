@@ -13,7 +13,7 @@ LOGIN_PATH = f"{API_PREFIX}/auth/login"
 # Set to False if it expects JSON {"username": ..., "password": ...}
 LOGIN_USE_FORM = True
 
-# Query parameter name used in GET /api/v1/products for text search (e.g. "search" or "q")
+# Query parameter name used in GET /api/v1/products and GET /api/v1/vendors for text search
 SEARCH_PARAM = "q"
 
 SEED_PASSWORD = "SeedPass123!"
@@ -47,6 +47,20 @@ COLD_SEARCH_KEYWORDS = [
     "Fountain Pen",
     "Camping Tent",
     "Board Game",
+]
+
+# Adjust to match words used in your seeded vendor titles
+VENDOR_SEARCH_KEYWORDS = [
+    "Electronics",
+    "Kitchen",
+    "Fashion",
+    "Books",
+    "Sports",
+    "Home",
+    "Beauty",
+    "Store",
+    "Shop",
+    "Tech",
 ]
 
 HOT_VENDOR_SLUGS = [
@@ -135,6 +149,16 @@ class BrowsingUser(HttpUser):
         )
 
     @task(2)
+    def search_vendors(self) -> None:
+        keyword = random.choice(VENDOR_SEARCH_KEYWORDS)
+        offset = random.choice([0, 20])
+        self.client.get(
+            f"{API_PREFIX}/vendors",
+            params={SEARCH_PARAM: keyword, "limit": 20, "offset": offset},
+            name="GET /vendors (search)",
+        )
+
+    @task(2)
     def get_vendor_by_slug(self) -> None:
         slug = random.choice(HOT_VENDOR_SLUGS)
         with self.client.get(
@@ -147,7 +171,7 @@ class BrowsingUser(HttpUser):
 
 
 class BuyerUser(HttpUser):
-    """Simulates authenticated buyers performing cart & checkout flows (20% of traffic)."""
+    """Simulates authenticated buyers performing cart, checkout & rating flows (20% of traffic)."""
 
     weight = 2
     wait_time = between(1.0, 3.0)
@@ -230,6 +254,32 @@ class BuyerUser(HttpUser):
                 co_resp.success()
             else:
                 co_resp.failure(f"Checkout failed: {co_resp.status_code}")
+
+    @task(2)
+    def rate_product(self) -> None:
+        if not self.headers:
+            return
+
+        # 80/20 rule: concentrate ratings on hot products to exercise FOR UPDATE row locks
+        product_id = (
+            random.randint(1, 200)
+            if random.random() < 0.8
+            else random.randint(1, TOTAL_PRODUCTS)
+        )
+        score = random.randint(1, 5)
+
+        with self.client.put(
+            f"{API_PREFIX}/products/{product_id}/rating",
+            json={"score": score},
+            headers=self.headers,
+            name="PUT /products/{id}/rating",
+            catch_response=True,
+        ) as resp:
+            # 404 is expected for inactive seeded products; add 403 if seeded buyers own vendors
+            if resp.status_code in (200, 404):
+                resp.success()
+            else:
+                resp.failure(f"Rating failed with status {resp.status_code}")
 
     @task(2)
     def list_my_orders(self) -> None:

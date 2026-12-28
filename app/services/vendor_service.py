@@ -1,14 +1,23 @@
 
 import asyncpg
 
-from app.core.security import verify_password
+from app.core.exceptions import ConflictError, NotFoundError, UnauthorizedError
 from app.schemas.vendor_schema import VendorCreateRequest, VendorUpdateRequest
 from app.core.permissions import ensure_owner_or_admin
 from app.repositories import vendor_repo, user_repo
-from app.core.exceptions import (
-    ConflictError,
-    NotFoundError, UnauthorizedError
-)
+from app.core.security import verify_password
+from app.core.cache import get_cache
+from app.db.session import db
+
+
+class VendorCachePolicy:
+    LIST_NAMESPACE = "vendors:list"
+    HOT_MAX_LIMIT = 50
+    HOT_MAX_OFFSET = 40
+    LIST_HOT_TTL = 120
+    LIST_SEARCH_TTL = 60
+    DETAIL_TTL = 180
+    MISSING_TTL = 15
 
 async def create_vendor(
         conn: asyncpg.Connection,
@@ -36,33 +45,84 @@ async def create_vendor(
         slug=data.slug,
         description=data.description,
     )
-    return dict(vendor)
+    result = dict(vendor)
+
+    cache = get_cache()
+    await cache.delete_keys(f"vendor:slug:{result['slug'].strip()}")
+    await cache.bump_namespace_version(VendorCachePolicy.LIST_NAMESPACE)
+    return result
+
 
 async def list_active_vendors(
-        conn: asyncpg.Connection,
+        #without conn
         q: str | None = None,
         limit: int = 20,
         offset: int = 0,
 ) -> list[dict]:
-    rows = await vendor_repo.list_vendors(
-        conn,
-        q,
-        limit,
-        offset
+    async def load_from_db() -> list[dict]:
+        async with db.get_pool().acquire() as conn:
+            rows = await vendor_repo.list_vendors(
+                conn,
+                q,
+                limit,
+                offset
+            )
+            return [dict(row) for row in rows]
+
+    if limit > VendorCachePolicy.HOT_MAX_LIMIT or offset > VendorCachePolicy.HOT_MAX_OFFSET:
+        return await load_from_db()
+
+    cache = get_cache()
+    version = await cache.get_namespace_version(VendorCachePolicy.LIST_NAMESPACE)
+    key = cache.build_list_key(
+        VendorCachePolicy.LIST_NAMESPACE,
+        version,
+        {
+            "q": q,
+            "limit": limit,
+            "offset": offset,
+        },
     )
-    return [dict(row) for row in rows]
+    ttl = (
+        VendorCachePolicy.LIST_SEARCH_TTL
+        if (q and q.strip())
+        else VendorCachePolicy.LIST_HOT_TTL
+    )
+
+    return await cache.get_or_load(
+        key=key,
+        ttl=ttl,
+        loader=load_from_db,
+        use_lock=(offset == 0),
+    )
+
 
 async def get_vendor_by_slug(
-        conn: asyncpg.Connection,
+        #without conn
         slug: str
 ) -> dict:
-    vendor = await vendor_repo.get_vendor_by_slug(conn, slug)
-    if not vendor or not vendor["is_active"]:
+    normalized_slug = slug.strip()
+
+    async def load_from_db() -> dict | None:
+        async with db.get_pool().acquire() as conn:
+            vendor = await vendor_repo.get_vendor_by_slug(conn, normalized_slug)
+            if not vendor or not vendor["is_active"]:
+                return None
+            return dict(vendor)
+
+    vendor = await get_cache().get_or_load(
+        key=f"vendor:slug:{normalized_slug}",
+        ttl=VendorCachePolicy.DETAIL_TTL,
+        loader=load_from_db,
+        missing_ttl=VendorCachePolicy.MISSING_TTL,
+    )
+    if vendor is None:
         raise NotFoundError(
             message="Vendor not found.",
             code="VENDOR_NOT_FOUND"
         )
-    return dict(vendor)
+    return vendor
+
 
 async def update_vendor(
         conn: asyncpg.Connection,
@@ -93,7 +153,15 @@ async def update_vendor(
     )
 
     assert updated is not None
-    return dict(updated)
+    result = dict(updated)
+
+    cache = get_cache()
+    await cache.delete_keys(f"vendor:slug:{vendor['slug'].strip()}")
+    await cache.bump_namespace_version(VendorCachePolicy.LIST_NAMESPACE)
+    if vendor["is_active"] != result["is_active"] or vendor["title"] != result["title"]:
+        await cache.bump_namespace_version("products:list")
+    return result
+
 
 async def get_my_vendor(
         conn: asyncpg.Connection,
@@ -109,6 +177,7 @@ async def get_my_vendor(
             code="VENDOR_NOT_FOUND"
         )
     return dict(vendor)
+
 
 async def delete_vendor(
         conn: asyncpg.Connection,
@@ -139,4 +208,10 @@ async def delete_vendor(
 
     deactivated = await vendor_repo.deactivate_vendor(conn, vendor_id)
     assert deactivated is not None
-    return dict(deactivated)
+    result = dict(deactivated)
+
+    cache = get_cache()
+    await cache.delete_keys(f"vendor:slug:{vendor['slug'].strip()}")
+    await cache.bump_namespace_version(VendorCachePolicy.LIST_NAMESPACE)
+    await cache.bump_namespace_version("products:list")
+    return result
