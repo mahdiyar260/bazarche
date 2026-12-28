@@ -170,3 +170,61 @@ async def deactivate_product(
         RETURNING id, vendor_id, title, description, price, stock, rating, sales_count, is_active, created_at, updated_at
     """
     return await conn.fetchrow(query, product_id)
+
+async def get_product_for_rating(
+        conn: asyncpg.Connection,
+        product_id: int
+) -> asyncpg.Record | None:
+    query = """
+        SELECT
+            p.id,
+            p.is_active,
+            v.owner_id,
+            v.is_active AS vendor_is_active
+        FROM products p
+        INNER JOIN vendors v ON v.id = p.vendor_id
+        WHERE p.id = $1
+        LIMIT 1
+        FOR UPDATE OF p
+    """
+    return await conn.fetchrow(query, product_id)
+
+async def upsert_product_rating(
+        conn: asyncpg.Connection,
+        user_id: int,
+        product_id: int,
+        score: int
+) -> asyncpg.Record:
+    query = """
+        INSERT INTO product_ratings (user_id, product_id, score)
+        VALUES ($1, $2, $3)
+        ON CONFLICT (user_id, product_id)
+        DO UPDATE SET
+            score = EXCLUDED.score,
+            updated_at = NOW()
+        RETURNING id, user_id, product_id, score, created_at, updated_at;
+    """
+    row = await conn.fetchrow(query, user_id, product_id, score)
+    assert row is not None
+    return row
+
+async def recalculate_product_ratings(
+        conn: asyncpg.Connection,
+        product_id: int
+) -> asyncpg.Record | None:
+    query = """
+        UPDATE products p
+        SET
+            rating = stats.avg_rating,
+            updated_at = NOW()
+        FROM (
+            SELECT
+                COALESCE(ROUND(AVG(score)::numeric, 1), 0.0) AS avg_rating,
+                COUNT(*)::int AS rating_count
+            FROM product_ratings
+            WHERE product_id = $1
+        ) AS stats
+        WHERE p.id = $1
+        RETURNING p.id AS product_id, p.rating, stats.rating_count, p.updated_at;
+    """
+    return await conn.fetchrow(query, product_id)

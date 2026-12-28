@@ -29,3 +29,12 @@ class ProductResponse(BaseModel):
     created_at: datetime
     updated_at: datetime
 
+class ProductRatingRequest(BaseModel):
+    score: int = Field(ge=1, le=5)
+
+class ProductRatingResponse(BaseModel):
+    product_id: int
+    score: int
+    rating: float
+    rating_count: int
+    updated_at: datetime

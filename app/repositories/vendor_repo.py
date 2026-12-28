@@ -39,17 +39,31 @@ async def get_vendor_by_id(
 
 async def list_vendors(
         conn: asyncpg.Connection,
+        q: str | None = None,
         limit: int = 20,
         offset: int = 0
 ) -> list[asyncpg.Record]:
-    query = """
+    conditions = ["is_active = TRUE"]
+    params: list[object] = []
+
+    if q is not None and q.strip():
+        params.append(f"%{q.strip()}%")
+        conditions.append(f"title ILIKE ${len(params)}")
+
+    where_clause = " AND ".join(conditions)
+    params.append(limit)
+    limit_idx = len(params)
+    params.append(offset)
+    offset_idx = len(params)
+
+    query = f"""
         SELECT id, owner_id, title, slug, description, is_active, created_at, updated_at
         FROM vendors
-        WHERE is_active = TRUE
+        WHERE {where_clause}
         ORDER BY created_at DESC
-        LIMIT $1 OFFSET $2
+        LIMIT ${limit_idx} OFFSET ${offset_idx}
     """
-    return await conn.fetch(query, limit, offset)
+    return await conn.fetch(query, *params)
 
 async def create_vendor(
         conn: asyncpg.Connection,

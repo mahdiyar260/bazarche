@@ -2,9 +2,13 @@
 import asyncpg
 
 from app.core.exceptions import AppException, NotFoundError, PermissionDeniedError
-from app.schemas.product_schema import ProductCreateRequest, ProductUpdateRequest
 from app.core.permissions import ensure_owner_or_admin
 from app.repositories import product_repo, vendor_repo
+from app.schemas.product_schema import (
+    ProductCreateRequest,
+    ProductUpdateRequest,
+    ProductRatingRequest
+)
 
 
 async def create_product(
@@ -153,3 +157,39 @@ async def delete_product(
     deactivated = await product_repo.deactivate_product(conn, product_id)
     assert deactivated is not None
     return dict(deactivated)
+
+async def rate_product(
+        conn: asyncpg.Connection,
+        product_id: int,
+        user_id: int,
+        data: ProductRatingRequest
+) -> dict:
+    async with conn.transaction():
+        product = await product_repo.get_product_for_rating(conn, product_id)
+        if not product or not product["is_active"] or not product["vendor_is_active"]:
+            raise NotFoundError(
+                message="Product not found.",
+                code="PRODUCT_NOT_FOUND",
+            )
+
+        if product["owner_id"] == user_id:
+            raise PermissionDeniedError(
+                message="You cannot rate your own product.",
+                code="SELF_RATING_NOT_ALLOWED",
+            )
+
+        rating_row = await product_repo.upsert_product_rating(
+            conn=conn,
+            user_id=user_id,
+            product_id=product_id,
+            score=data.score,
+        )
+        stats_row = await product_repo.recalculate_product_ratings(conn, product_id)
+        assert stats_row is not None
+        return {
+            "product_id": product_id,
+            "score": rating_row["score"],
+            "rating": stats_row["rating"],
+            "rating_count": stats_row["rating_count"],
+            "updated_at": rating_row["updated_at"],
+        }

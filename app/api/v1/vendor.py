@@ -27,12 +27,14 @@ async def create_vendor(
 
 @router.get("", response_model=list[VendorResponse], status_code=status.HTTP_200_OK)
 async def list_vendors(
+        q: str | None = Query(default=None, max_length=150),
         limit: int = Query(default=20, ge=1, le=100),
         offset: int = Query(default=0, ge=0),
         conn: asyncpg.Connection = Depends(get_db),
 ):
     return await vendor_service.list_active_vendors(
         conn=conn,
+        q=q,
         limit=limit,
         offset=offset,
     )

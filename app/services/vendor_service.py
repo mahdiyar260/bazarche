@@ -40,10 +40,16 @@ async def create_vendor(
 
 async def list_active_vendors(
         conn: asyncpg.Connection,
+        q: str | None = None,
         limit: int = 20,
         offset: int = 0,
 ) -> list[dict]:
-    rows = await vendor_repo.list_vendors(conn, limit, offset)
+    rows = await vendor_repo.list_vendors(
+        conn,
+        q,
+        limit,
+        offset
+    )
     return [dict(row) for row in rows]
 
 async def get_vendor_by_slug(

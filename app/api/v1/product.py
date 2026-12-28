@@ -9,6 +9,8 @@ from app.schemas.product_schema import (
     ProductCreateRequest,
     ProductResponse,
     ProductUpdateRequest,
+    ProductRatingRequest,
+    ProductRatingResponse
 )
 
 router = APIRouter(prefix="/products", tags=["Products"])
@@ -104,4 +106,18 @@ async def delete_product(
         conn=conn,
         product_id=product_id,
         current_user=current_user,
+    )
+
+@router.put("/{product_id}/rating", response_model=ProductRatingResponse, status_code=status.HTTP_200_OK)
+async def rate_product(
+        product_id: int,
+        data: ProductRatingRequest,
+        conn: asyncpg.Connection = Depends(get_db),
+        current_user: dict = Depends(get_current_user),
+):
+    return await product_service.rate_product(
+        conn=conn,
+        product_id=product_id,
+        user_id=current_user["id"],
+        data=data,
     )
