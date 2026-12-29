@@ -1,3 +1,4 @@
+import asyncio
 
 import asyncpg
 
@@ -93,7 +94,7 @@ async def delete_user(
     )
 
     actor = await user_repo.get_user_by_id(conn, current_user["id"])
-    if not actor or not verify_password(password, actor["password_hash"]):
+    if not actor or not await asyncio.to_thread(verify_password, password, actor["password_hash"]):
         raise UnauthorizedError(
             message="Invalid password.",
             code="INVALID_PASSWORD",

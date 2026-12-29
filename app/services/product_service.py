@@ -19,7 +19,7 @@ class ProductCachePolicy:
     LIST_HOT_TTL = 60
     LIST_FILTER_TTL = 45
     LIST_SEARCH_TTL = 30
-    DETAIL_TTL = 45
+    DETAIL_TTL = 120
     MISSING_TTL = 15
 
 
@@ -164,6 +164,7 @@ async def get_public_product_by_id(
         key=f"product:detail:{product_id}",
         ttl=ProductCachePolicy.DETAIL_TTL,
         loader=load_from_db,
+        use_lock=True,
         missing_ttl=ProductCachePolicy.MISSING_TTL,
     )
     if product is None:

@@ -18,7 +18,7 @@ class Settings(BaseSettings):
     REDIS_PORT: int = 6379
     REDIS_DB: int = 0
     REDIS_PASSWORD: str | None = None
-    REDIS_SOCKET_TIMEOUT: float = 0.2
+    REDIS_SOCKET_TIMEOUT: float = 1.0
     CACHE_ENABLED: bool = True
 
     JWT_SECRET_KEY: str

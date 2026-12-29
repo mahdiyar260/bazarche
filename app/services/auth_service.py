@@ -1,5 +1,6 @@
 
 import asyncpg
+import asyncio
 
 from app.core.exceptions import ConflictError, UnauthorizedError
 from app.core.security import create_access_token, hash_password, verify_password
@@ -26,7 +27,7 @@ async def register_user(
             code="USER_ALREADY_EXISTS"
         )
 
-    hashed_pw = hash_password(data.password)
+    hashed_pw = await asyncio.to_thread(hash_password, data.password)
     user = await user_repo.create_user(
         conn=conn,
         username=data.username,
@@ -42,7 +43,7 @@ async def login_user(
 ) -> TokenResponse:
     user = await user_repo.get_user_by_username(conn, data.username)
 
-    if not user or not user["is_active"] or not verify_password(data.password, user['password_hash']):
+    if not user or not user["is_active"] or not await asyncio.to_thread(verify_password, data.password, user["password_hash"]):
         raise UnauthorizedError(
             message="Incorrect username or password.",
             code="INVALID_CREDENTIALS"

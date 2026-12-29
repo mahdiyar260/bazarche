@@ -13,7 +13,7 @@ oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/api/v1/auth/login")
 
 async def get_db() -> AsyncGenerator[asyncpg.Connection, None]:
     pool = db.get_pool()
-    async with pool.acquire() as conn:
+    async with pool.acquire(timeout=2.0) as conn:
         yield conn
 
 async def get_current_user(

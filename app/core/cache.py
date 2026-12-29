@@ -125,9 +125,9 @@ class CacheService:
         loader: Callable[[], Awaitable[Any]],
         use_lock: bool = False,
         missing_ttl: int = 0,
-        lock_ttl: int = 3,
-        wait_retries: int = 4,
-        wait_step: float = 0.025,
+        lock_ttl: int = 5,
+        wait_retries: int = 10,
+        wait_step: float = 0.05,
     ) -> Any:
         hit, cached = await self.get_json(key)
         if hit:
