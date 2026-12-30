@@ -21,11 +21,11 @@ import {
 import { api, sessionToken, num, money, date } from "./api";
 
 const sorts = {
-  newest: "جدیدترین",
-  best_selling: "پرفروش‌ترین",
-  top_rated: "محبوب‌ترین",
-  price_asc: "ارزان‌ترین",
-  price_desc: "گران‌ترین",
+  newest: "تازه‌رسیده‌ها",
+  best_selling: "پُررونق‌ترین‌ها",
+  top_rated: "دل‌پسندترین‌ها",
+  price_asc: "کم‌بهاترین‌ها",
+  price_desc: "پُربهاترین‌ها",
 };
 const fields = {
   username: "نام کاربری",
@@ -115,6 +115,16 @@ function Figure({ name }) {
   );
 }
 
+const headings = {
+  ورود: "خوش آمدی، رفیق بازار",
+  ثبت‌نام: "نامت را در دفتر بازار بنویس",
+  "حساب من": "سرای من",
+  "ساخت حجره": "برپایی حجره",
+  "کیف پول": "کیسهٔ زر",
+  فیلترها: "گزینش کالا",
+  "افزودن محصول": "آوردن کالا به حجره",
+  "زنبیل • سبد خرید": "زنبیل",
+};
 function Modal({ children, title, close }) {
   const ref = useRef();
   useEffect(() => {
@@ -123,7 +133,8 @@ function Modal({ children, title, close }) {
   return (
     <dialog
       ref={ref}
-      aria-label={title}
+      className="parchment"
+      aria-label={headings[title] || title}
       onCancel={(e) => {
         e.preventDefault();
         close();
@@ -145,7 +156,7 @@ function Modal({ children, title, close }) {
                     : "box"
             }
           />
-          <h2>{title}</h2>
+          <h2>{headings[title] || title}</h2>
           <button aria-label="بستن" onClick={close}>
             <X />
           </button>
@@ -274,7 +285,7 @@ export default function Page() {
   async function changeCart(path = "", method = "GET", body) {
     const result = await api("cart" + path, method, body);
     C(method === "GET" ? result : await api("cart"));
-    show("زنبیل من • سبد خرید");
+    show("زنبیل • سبد خرید");
   }
   async function wallet(offset = 0) {
     show("کیف پول", {
@@ -341,7 +352,7 @@ export default function Page() {
     ["potter", "حجرهٔ من", "مدیریت محصولات", () => manage()],
     ["painter", "دفتر خریدها", "سفارش‌های من", () => orders()],
     ["metal", "کیسهٔ زر", "کیف پول", () => wallet()],
-    ["box", "زنبیل من", "سبد خرید", () => changeCart()],
+    ["box", "زنبیل", "سبد خرید", () => changeCart()],
   ];
 
   const { title, product: p, vendor: v, order, offset } = modal || {};
@@ -411,7 +422,7 @@ export default function Page() {
                 onClick={() => show(user ? "حساب من" : "ورود")}
               >
                 <UserRound />
-                {user ? user.username : "ورود | ثبت‌نام"}
+                {user ? user.username : "به بازار بپیوند"}
               </button>
             </div>
           </div>
@@ -466,7 +477,7 @@ export default function Page() {
           {!vendors && (
             <button className="outline" onClick={() => show("فیلترها")}>
               <SlidersHorizontal />
-              فیلترها
+              گزینش کالا
               {(query.in_stock ||
                 query.max_price != null ||
                 query.min_price != null) &&
@@ -476,17 +487,21 @@ export default function Page() {
         </div>
         {shop && <p>{shop.description}</p>}
         {!vendors && (
-          <div className="tabs">
-            {Object.entries(sorts).map(([key, label]) => (
-              <button
-                key={key}
-                className={key === query.sort_by ? "active" : ""}
-                onClick={() => catalog({ ...query, sort_by: key }, false, shop)}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
+          <label className="sort-raasteh">
+            <span>چینش راسته</span>
+            <select
+              value={query.sort_by}
+              onChange={(e) =>
+                catalog({ ...query, sort_by: e.target.value }, false, shop)
+              }
+            >
+              {Object.entries(sorts).map(([key, label]) => (
+                <option key={key} value={key}>
+                  {label}
+                </option>
+              ))}
+            </select>
+          </label>
         )}
         {failure && (
           <button
@@ -594,7 +609,9 @@ export default function Page() {
                       ? "username password"
                       : "username email city password"
                   }
-                  label={title}
+                  label={
+                    title === "ورود" ? "بازگشت به بازار" : "نام‌نویسی در بازار"
+                  }
                   submit={(data) =>
                     run(async () => {
                       if (title === "ثبت‌نام")
@@ -618,7 +635,7 @@ export default function Page() {
                     })
                   }
                 >
-                  {title === "ورود" ? "ساخت حساب جدید" : "ورود به حساب"}
+                  {title === "ورود" ? "نام‌نویسی در بازار" : "بازگشت به بازار"}
                 </button>
               </>
             )}
@@ -642,7 +659,7 @@ export default function Page() {
                 </button>
                 <button onClick={logout}>
                   <LogOut />
-                  خروج از حساب
+                  بدرود بازار
                 </button>
               </>
             )}
@@ -765,7 +782,7 @@ export default function Page() {
                 </>
               </>
             )}
-            {title === "زنبیل من • سبد خرید" &&
+            {title === "زنبیل • سبد خرید" &&
               (cart.items.length ? (
                 <>
                   {cart.items.map((x) => (
@@ -817,21 +834,21 @@ export default function Page() {
                     خالی کردن سبد
                   </button>
                   <button onClick={() => run(() => wallet())}>
-                    شارژ کیف پول
+                    افزودن زر به کیسه
                   </button>
                   <button
                     className="primary"
                     disabled={cart.items.some((x) => !x.is_available)}
                     onClick={() => run(() => pay("orders/checkout"))}
                   >
-                    پرداخت از کیف پول • {money(cart.total_amount)}
+                    مهر تأیید و پرداخت • {money(cart.total_amount)}
                   </button>
                 </>
               ) : (
                 <div className="vacant">
                   <Figure name="box" />
                   <div>
-                    <h3>زنبیلت هنوز خالی‌ست، مسافر!</h3>
+                    <h3>هنوز چیزی در زنبیلت نگذاشته‌ای</h3>
                     <button onClick={() => catalog()}>
                       گشتی در بازار <ArrowLeft />
                     </button>
@@ -843,7 +860,7 @@ export default function Page() {
                 <b>موجودی {money(modal.balance)}</b>
                 <Form
                   names="amount"
-                  label="افزایش موجودی"
+                  label="افزودن زر به کیسه"
                   submit={(data) => run(() => pay("wallet/topup", data))}
                 />
                 <h3>تراکنش‌ها</h3>
@@ -907,7 +924,7 @@ export default function Page() {
                   onClick={() => show("افزودن محصول")}
                 >
                   <Plus />
-                  افزودن محصول
+                  آوردن کالا به حجره
                 </button>
                 {modal.rows.map((x) => (
                   <button

@@ -966,3 +966,131 @@ dialog.opening {
     display: none;
   }
 }
+
+.sort-raasteh {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 10px 0 24px;
+  color: #6d492c;
+  font-size: 14px;
+}
+.sort-raasteh select {
+  cursor: pointer;
+  width: auto;
+  padding: 8px 6px;
+  font-weight: 700;
+  border: 0;
+  border-bottom: 1px solid #996336;
+  border-radius: 0;
+  color: #21523f;
+}
+dialog.parchment {
+  --line: #98663455;
+  background: #f6dfae;
+  border-radius: 0;
+  max-height: 90dvh;
+  clip-path: polygon(
+    0.6% 1%,
+    7% 1.3%,
+    12% 0.4%,
+    18% 1%,
+    29% 0.3%,
+    34% 1.4%,
+    36% 0.6%,
+    58% 0.9%,
+    69% 0,
+    81% 0.8%,
+    92% 0.4%,
+    99% 1.3%,
+    99.5% 11%,
+    98.8% 16%,
+    100% 22%,
+    99% 36%,
+    99.6% 45%,
+    98.8% 64%,
+    100% 73%,
+    99% 88%,
+    99.6% 98.7%,
+    88% 99%,
+    82% 98.4%,
+    73% 99.8%,
+    69% 99%,
+    49% 99.6%,
+    36% 98.8%,
+    28% 100%,
+    16% 99%,
+    9% 99.5%,
+    0.7% 98.7%,
+    1% 91%,
+    0 77%,
+    1% 66%,
+    0.4% 50%,
+    1.5% 43%,
+    0.2% 30%,
+    1% 18%
+  );
+  scrollbar-width: thin;
+}
+.parchment::backdrop {
+  background: #2118078c;
+  backdrop-filter: blur(5px);
+}
+.parchment section {
+  padding: 30px clamp(24px, 7vw, 42px) 38px;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='170' height='170'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='.6' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' opacity='.19' filter='url(%23n)'/%3E%3C/svg%3E"),
+    radial-gradient(ellipse at 85% 4%, #ba793738, transparent 31%),
+    radial-gradient(ellipse at 1% 75%, #b6713038, transparent 27%),
+    linear-gradient(102deg, #f8e6c1, #ffefd0 60%, #f3daaa);
+  box-shadow:
+    inset 0 0 9px 5px #76360699,
+    inset 0 0 36px 8px #b5763499;
+}
+.parchment h2 {
+  font-size: clamp(17px, 4.3vw, 21px);
+  color: #234632;
+  line-height: 1.65;
+}
+.parchment section > .row:first-child {
+  border-bottom: 3px double #98663466;
+  flex-wrap: nowrap;
+}
+.parchment .stack label {
+  color: #603c20;
+  font-weight: 600;
+}
+.parchment .stack input:not([type="checkbox"]),
+.parchment select {
+  border: 0;
+  border-bottom: 1px solid #926a40;
+  border-radius: 0;
+  background: transparent;
+  font-size: 16px;
+  padding: 6px 2px;
+  color: #202d21;
+}
+.parchment input:focus {
+  outline: none;
+  box-shadow: 0 2px #295234;
+}
+.parchment .primary {
+  justify-self: center;
+  padding: 9px 24px;
+  background: #913920;
+  color: #fff4d8;
+  border: 3px double #f9d8a8;
+  border-radius: 6% 4% 7% 5% / 16% 10% 14% 9%;
+  box-shadow: 0 0 0 1px #87341c;
+  margin: 10px 0 4px;
+}
+.parchment .primary:hover {
+  background: #752812;
+}
+.parchment .line {
+  color: #3b3721;
+}
+.parchment [role="alert"] {
+  background: transparent;
+  border-inline-start: 3px solid;
+}

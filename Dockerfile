@@ -18,6 +18,7 @@ RUN python -c "from pathlib import Path; p=Path('requirements.txt'); b=p.read_by
 COPY --chown=10001:10001 app ./app
 COPY --from=storefront --chown=10001:10001 /web/out ./out
 COPY --chown=10001:10001 web/serve.py .
+COPY --chown=10001:10001 web/demo/seed.sql ./demo/
 USER 10001
 EXPOSE 8000
 CMD ["sh", "-c", "exec uvicorn serve:app --host 0.0.0.0 --port $PORT"]
