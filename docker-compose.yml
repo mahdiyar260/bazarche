@@ -46,6 +46,7 @@ services:
     build: .
     ports:
       - "8000:8000"
+      - "3000:8000"
     environment:
       DEBUG: "false"
       POSTGRES_HOST: db
@@ -65,16 +66,6 @@ services:
         condition: service_healthy
       redis:
         condition: service_started
-
-  frontend:
-    build:
-      context: ./web
-      args:
-        API_URL: http://backend:8000
-    ports:
-      - "3000:3000"
-    depends_on:
-      - backend
 
 volumes:
   postgres_data:

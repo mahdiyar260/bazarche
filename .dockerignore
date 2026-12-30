@@ -3,3 +3,12 @@
 !app/
 **/__pycache__
 **/.env*
+
+!web/
+web/*
+!web/package*.json
+!web/next.config.mjs
+!web/app/
+!web/public/
+!web/serve.py
+**/.env*

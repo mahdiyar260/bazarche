@@ -17,7 +17,7 @@ export async function api(path, method = "GET", body) {
   const headers = {};
   if (token) headers.Authorization = "Bearer " + token;
   if (body && !login) headers["Content-Type"] = "application/json";
-  const res = await fetch("/backend/" + path, {
+  const res = await fetch(path === "health" ? "/health" : "/api/v1/" + path, {
     method,
     headers,
     body: login ? new URLSearchParams(body) : JSON.stringify(body),
