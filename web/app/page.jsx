@@ -7,6 +7,8 @@ import {
   UserRound,
   ArrowLeft,
   SlidersHorizontal,
+  ArrowDownUp,
+  Check,
   Star,
   Package,
   Wallet,
@@ -475,34 +477,24 @@ export default function Page() {
             <button onClick={() => catalog(empty, true)}>همه حجره‌ها</button>
           )}
           {!vendors && (
-            <button className="outline" onClick={() => show("فیلترها")}>
-              <SlidersHorizontal />
-              گزینش کالا
-              {(query.in_stock ||
-                query.max_price != null ||
-                query.min_price != null) &&
-                " •"}
-            </button>
+            <div className="row catalog-tools">
+              <button className="outline" onClick={() => show("فیلترها")}>
+                <SlidersHorizontal />
+                گزینش کالا
+                {(query.in_stock ||
+                  query.max_price != null ||
+                  query.min_price != null) &&
+                  " •"}
+              </button>
+              <button className="outline" onClick={() => show("چینش راسته")}>
+                <ArrowDownUp />
+                چینش راسته
+                {query.sort_by !== "newest" && " •"}
+              </button>
+            </div>
           )}
         </div>
         {shop && <p>{shop.description}</p>}
-        {!vendors && (
-          <label className="sort-raasteh">
-            <span>چینش راسته</span>
-            <select
-              value={query.sort_by}
-              onChange={(e) =>
-                catalog({ ...query, sort_by: e.target.value }, false, shop)
-              }
-            >
-              {Object.entries(sorts).map(([key, label]) => (
-                <option key={key} value={key}>
-                  {label}
-                </option>
-              ))}
-            </select>
-          </label>
-        )}
         {failure && (
           <button
             onClick={() => {
@@ -680,6 +672,21 @@ export default function Page() {
                   حذف حساب
                 </button>
               </>
+            )}
+            {title === "چینش راسته" && (
+              <div className="sort-options">
+                {Object.entries(sorts).map(([key, label]) => (
+                  <button
+                    key={key}
+                    className="row"
+                    aria-pressed={query.sort_by === key}
+                    onClick={() => catalog({ ...query, sort_by: key }, false, shop)}
+                  >
+                    {label}
+                    {query.sort_by === key && <Check size={18} />}
+                  </button>
+                ))}
+              </div>
             )}
             {title === "فیلترها" && (
               <>

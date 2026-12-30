@@ -967,23 +967,26 @@ dialog.opening {
   }
 }
 
-.sort-raasteh {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  margin: 10px 0 24px;
-  color: #6d492c;
-  font-size: 14px;
+#catalog {
+  flex-wrap: wrap;
 }
-.sort-raasteh select {
-  cursor: pointer;
-  width: auto;
-  padding: 8px 6px;
-  font-weight: 700;
-  border: 0;
-  border-bottom: 1px solid #996336;
-  border-radius: 0;
-  color: #21523f;
+.catalog-tools {
+  align-items: stretch;
+  margin-inline-start: auto;
+  gap: 0;
+}
+.catalog-tools button {
+  white-space: nowrap;
+}
+.sort-options button {
+  width: 100%;
+  padding: 12px 4px;
+  border-bottom: 1px solid var(--line);
+}
+.sort-options button[aria-pressed="true"],
+.sort-options button:hover {
+  color: var(--green);
+  font-weight: 800;
 }
 dialog.parchment {
   --line: #98663455;
