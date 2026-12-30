@@ -14,7 +14,7 @@ async def run_migrations() -> None:
                 """
                     CREATE TABLE IF NOT EXISTS schema_migrations (
                         version TEXT PRIMARY KEY,
-                        applied_at TIMESTAMPZ NOT NULL DEFAULT NOE()
+                        applied_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
                     )
                 """
             )
@@ -42,4 +42,3 @@ async def run_migrations() -> None:
                 "SELECT pg_advisory_unlock($1::bigint)",
                 get_settings().LOCK_ID
             )
-

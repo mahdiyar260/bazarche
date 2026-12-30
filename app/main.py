@@ -21,7 +21,7 @@ from app.api.v1.order import router as order_router
 async def lifespan(app: FastAPI):
     await db.connect()
     await run_migrations()
-    
+
     if get_settings().CACHE_ENABLED:
         await get_redis_client().connect()
 

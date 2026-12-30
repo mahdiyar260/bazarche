@@ -1,10 +1,6 @@
 services:
   db:
-    build:
-      context: ./app/db/migrations
-      dockerfile_inline: |
-        FROM postgres:16-alpine
-        COPY --chmod=0644 *.sql /docker-entrypoint-initdb.d/
+    image: postgres:16-alpine
     restart: unless-stopped
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-postgres}
