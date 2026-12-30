@@ -18,7 +18,7 @@ import {
   ReceiptText,
   LogOut,
 } from "lucide-react";
-import { api, num, money, date } from "./api";
+import { api, sessionToken, num, money, date } from "./api";
 
 const sorts = {
   newest: "جدیدترین",
@@ -169,9 +169,8 @@ export default function Page() {
     [page, P] = useState(0),
     [revision, R] = useState(0),
     [loading, L] = useState(true),
-    [failed, F] = useState(false);
-  const [shop, S] = useState(null),
-    [health, T] = useState(null);
+    [failure, F] = useState("");
+  const [shop, S] = useState(null);
   const pending = useRef(false),
     intent = useRef({});
   const refresh = () => R((x) => x + 1);
@@ -213,12 +212,12 @@ export default function Page() {
     C(await api("cart"));
   }
   useEffect(() => {
-    if (sessionStorage.token) run(session);
+    if (sessionToken()) run(session);
   }, []);
   useEffect(() => {
     let live = true;
     L(true);
-    F(false);
+    F("");
     const params = new URLSearchParams({
       ...query,
       offset: page * 12,
@@ -226,25 +225,27 @@ export default function Page() {
     });
     if (!query.q) params.delete("q");
     if (vendors) params.delete("sort_by");
-    api((vendors ? "vendors" : "products") + "?" + params)
+    const path = (vendors ? "vendors" : "products") + "?" + params;
+    // Retry only public reads after a temporary network or gateway failure.
+    api(path)
+      .catch(async (err) => {
+        if (!live || (err.status && ![502, 503, 504].includes(err.status)))
+          throw err;
+        const health = await api("health").catch(() => null);
+        if (!live || health?.status !== "ok") throw err;
+        return api(path);
+      })
       .then((rows) => {
         if (live) I((old) => (page ? [...old, ...rows] : rows));
       })
-      .catch(() => {
+      .catch((err) => {
         if (live) {
-          F(true);
+          F(err.status ? err.message : "دسترسی به بازارچه ممکن نشد");
           I([]);
         }
       })
       .finally(() => {
         if (live) L(false);
-      });
-    api("health")
-      .then((t) => {
-        if (live) T(t);
-      })
-      .catch(() => {
-        if (live) T(null);
       });
     return () => {
       live = false;
@@ -354,55 +355,22 @@ export default function Page() {
       )}
     </div>
   );
-  const [opening, setOpening] = useState(false);
+  const [opening, setOpening] = useState(null);
   useEffect(() => {
-    if (
-      !sessionStorage.marketSeen &&
-      !matchMedia("(prefers-reduced-motion: reduce)").matches
-    ) {
-      sessionStorage.marketSeen = "1";
-      setOpening(true);
+    let play = !matchMedia("(prefers-reduced-motion: reduce)").matches;
+    try {
+      play = play && !sessionStorage.marketSeen;
+      if (play) sessionStorage.marketSeen = "1";
+    } catch {
+      // Storage may be unavailable in private browsing.
     }
+    setOpening(play);
   }, []);
   const remove = (name, path) => show("حذف " + name, { path });
 
   return (
     <>
-      <header>
-        <div className="wrap bar">
-          <nav>
-            <button
-              className={!vendors ? "active" : ""}
-              onClick={() => catalog()}
-            >
-              محصولات
-            </button>
-            <button
-              className={vendors ? "active" : ""}
-              onClick={() => catalog(empty, true)}
-            >
-              حجره‌ها
-            </button>
-          </nav>
-          <div className="actions">
-            <button
-              aria-label="سبد خرید"
-              onClick={() => auth(() => changeCart())}
-            >
-              <ShoppingBasket />
-              <span>زنبیل</span>
-              {cart.total_items > 0 && <i>{num(cart.total_items)}</i>}
-            </button>
-            <button
-              className="account"
-              onClick={() => show(user ? "حساب من" : "ورود")}
-            >
-              <UserRound />
-              {user ? user.username : "ورود | ثبت‌نام"}
-            </button>
-          </div>
-        </div>
-      </header>
+      {opening === null && <div className="opening-cover" aria-hidden="true" />}
       {opening && <Opening close={() => setOpening(false)} />}
       <section className={"marketSky" + (shop || query.q ? " compact" : "")}>
         <button
@@ -413,6 +381,41 @@ export default function Page() {
           <Wordmark />
         </button>
         <h1>هر حجره، یک قصه</h1>
+        <header>
+          <div className="wrap bar">
+            <nav>
+              <button
+                className={!vendors ? "active" : ""}
+                onClick={() => catalog()}
+              >
+                محصولات
+              </button>
+              <button
+                className={vendors ? "active" : ""}
+                onClick={() => catalog(empty, true)}
+              >
+                حجره‌ها
+              </button>
+            </nav>
+            <div className="actions">
+              <button
+                aria-label="سبد خرید"
+                onClick={() => auth(() => changeCart())}
+              >
+                <ShoppingBasket />
+                <span>زنبیل</span>
+                {cart.total_items > 0 && <i>{num(cart.total_items)}</i>}
+              </button>
+              <button
+                className="account"
+                onClick={() => show(user ? "حساب من" : "ورود")}
+              >
+                <UserRound />
+                {user ? user.username : "ورود | ثبت‌نام"}
+              </button>
+            </div>
+          </div>
+        </header>
         <form
           className="search"
           onSubmit={(e) => {
@@ -485,14 +488,14 @@ export default function Page() {
             ))}
           </div>
         )}
-        {failed && (
+        {failure && (
           <button
             onClick={() => {
               P(0);
               refresh();
             }}
           >
-            ارتباط با بازارچه برقرار نشد • تلاش دوباره
+            {failure} • تلاش دوباره
           </button>
         )}
         <div className="grid">
@@ -540,7 +543,7 @@ export default function Page() {
         {loading ? (
           <p>در حال دریافت…</p>
         ) : !rows.length ? (
-          !failed && (
+          !failure && (
             <div className="vacant">
               <Figure name={query.q ? "painter" : "potter"} />
               <div>
@@ -574,14 +577,6 @@ export default function Page() {
             </button>
           )
         )}
-        <footer>
-          <button onClick={() => setOpening(true)}>↻ تماشای دوبارهٔ ورود</button>
-          <small>
-            {health?.status === "ok"
-              ? "● متصل به بازارچه"
-              : "اتصال برقرار نیست"}
-          </small>
-        </footer>
       </main>
       {error && !modal && (
         <button className="toast" onClick={() => E("")}>

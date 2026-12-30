@@ -1,6 +1,6 @@
 "use client";
 import MarketFigures from "./MarketFigures";
-import { useEffect, useRef, useId } from "react";
+import { useLayoutEffect, useEffect, useRef, useId } from "react";
 
 // One pen-down gesture per joined group. Each pair of cubic curves
 // follows the two edges of the nib from the previous pair of endpoints.
@@ -196,7 +196,7 @@ export function Wordmark({ animated = false }) {
 
 export default function Opening({ close }) {
   const ref = useRef(null);
-  useEffect(() => {
+  useLayoutEffect(() => {
     const dialog = ref.current;
     dialog.showModal();
     const timer = setTimeout(close, 5200);

@@ -11,8 +11,16 @@ const messages = {
   DUPLICATE_ORDER: "این سفارش قبلاً ثبت شده. دفتر خریدها را ببین.",
   DUPLICATE_TRANSACTION: "این تراکنش قبلاً ثبت شده. گردش کیف پول را ببین.",
 };
+export function sessionToken() {
+  try {
+    return sessionStorage.token;
+  } catch {
+    return null;
+  }
+}
+
 export async function api(path, method = "GET", body) {
-  const token = sessionStorage.token;
+  const token = sessionToken();
   const login = path === "auth/login";
   const headers = {};
   if (token) headers.Authorization = "Bearer " + token;
@@ -31,7 +39,7 @@ export async function api(path, method = "GET", body) {
           (data?.detail?.[0]?.loc?.at(-1) || "")
         : messages[data?.error] ||
           data?.message ||
-          "ارتباط با بازارچه برقرار نشد";
+          `خطای سرویس بازارچه (${res.status})`;
     throw Object.assign(new Error(message), {
       status: res.status,
       code: data?.error,

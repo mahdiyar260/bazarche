@@ -62,10 +62,7 @@ svg {
   width: min(90%, 1230px);
   margin: auto;
 }
-header {
-  background: white;
-  border-bottom: 1px solid var(--line);
-}
+
 .bar {
   min-height: 88px;
   gap: 3%;
@@ -451,7 +448,6 @@ select {
   mix-blend-mode: multiply;
   pointer-events: none;
 }
-header,
 dialog,
 .outline,
 .account {
@@ -688,8 +684,31 @@ body {
   background-color: #fcf1da;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='62' height='62'%3E%3Cpath d='M0 0L31 12 62 0 50 31 62 62 31 50 0 62 12 31Z M0 31L31 0 62 31 31 62Z' fill='none' stroke='%23ae7844' stroke-opacity='.09' stroke-width='.6'/%3E%3C/svg%3E");
 }
-header {
-  background: #fffaefa8;
+.marketSky header {
+  width: min(440px, 86%);
+}
+.marketSky .bar {
+  width: 100%;
+  min-height: 46px;
+  padding: 0;
+}
+.bar .account {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.shortcuts button {
+  mix-blend-mode: multiply;
+  -webkit-tap-highlight-color: transparent;
+}
+.shortcuts button .figure {
+  mix-blend-mode: normal;
+}
+.opening-cover {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  background: radial-gradient(ellipse, #fff9e9, #edd3a9);
 }
 .bar {
   justify-content: space-between;
@@ -726,7 +745,7 @@ header {
   font-size: 21px;
   font-weight: 600;
   letter-spacing: 0;
-  margin: 6px 0 18px;
+  margin: 6px 0 0;
 }
 .marketSky .search {
   order: 0;
@@ -873,7 +892,7 @@ dialog.opening {
     padding: 4px 0;
   }
   .marketSky:not(.compact) {
-    height: 122vw;
+    height: max(122vw, 410px);
     justify-content: flex-start;
     padding-top: 49vw;
     background-image:
@@ -884,7 +903,7 @@ dialog.opening {
   }
   .marketSky h1 {
     font-size: 4vw;
-    margin: 3px 0 8px;
+    margin: 3px 0 0;
   }
   .marketSky .search {
     width: 72%;
@@ -909,7 +928,41 @@ dialog.opening {
   animation: basket-sway 1.5s ease-in-out 3.16s both;
 }
 @keyframes basket-sway {
-  0%, 100% { transform: rotate(0deg); }
-  38% { transform: rotate(-2.8deg); }
-  79% { transform: rotate(1.6deg); }
+  0%,
+  100% {
+    transform: rotate(0deg);
+  }
+  38% {
+    transform: rotate(-2.8deg);
+  }
+  79% {
+    transform: rotate(1.6deg);
+  }
+}
+
+@media (max-width: 700px) {
+  .marketSky header {
+    width: 77%;
+  }
+  .marketSky .bar {
+    min-height: 44px;
+  }
+  .bar nav,
+  .bar .actions {
+    gap: 2.3vw;
+  }
+  .bar .account {
+    max-width: 27vw;
+  }
+  .bar svg {
+    width: 19px;
+  }
+  .bar .actions button {
+    gap: 4px;
+  }
+}
+@media (max-width: 360px) {
+  .bar .account svg {
+    display: none;
+  }
 }
