@@ -1,0 +1,476 @@
+<!doctype html>
+<html dir="rtl" lang="fa">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width, initial-scale=1"
+  /><title>بازارچه | نمونهٔ میدان بازار</title>
+  <style>
+    @font-face {
+      font-family: v;
+      src: url("v.woff2");
+    }
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      color: #153e32;
+      font:
+        16px/1.7 v,
+        Tahoma;
+      background: #fcf1da;
+    }
+    body:before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='62' height='62'%3E%3Cpath d='M0 0L31 12 62 0 50 31 62 62 31 50 0 62 12 31Z M0 31L31 0 62 31 31 62Z' fill='none' stroke='%23ae7844' stroke-width='.6'/%3E%3C/svg%3E");
+      opacity: 0.085;
+    }
+    button,
+    input {
+      font: inherit;
+      color: inherit;
+      background: none;
+      border: none;
+      cursor: pointer;
+    }
+    button:hover,
+    button[aria-pressed="true"] {
+      color: #a44320;
+    }
+    header,
+    nav,
+    form,
+    .titles,
+    footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    header {
+      padding: 0 6%;
+      height: 72px;
+      border-bottom: 1px solid #aa7a473d;
+      position: relative;
+      background: #fffaefad;
+    }
+    nav {
+      gap: 26px;
+    }
+    button {
+      padding: 7px 0;
+      font-weight: 600;
+    }
+    .hero {
+      background:
+        linear-gradient(transparent 84%, #fcf1da),
+        url("0.webp") center top/100% 100% no-repeat;
+      height: clamp(380px, 36vw, 660px);
+      display: flex;
+      align-items: center;
+      flex-direction: column;
+      justify-content: center;
+    }
+    .logo {
+      width: clamp(210px, 21vw, 350px);
+      mix-blend-mode: multiply;
+      display: block;
+    }
+    h1 {
+      font-size: clamp(17px, 1.55vw, 26px);
+      font-weight: 550;
+      margin: 8px 0 24px;
+    }
+    form {
+      width: min(440px, 48%);
+      gap: 10px;
+      border-bottom: 2px solid #86592f;
+      padding: 0 10px 6px;
+    }
+    input {
+      width: 100%;
+      outline: none;
+      cursor: text;
+    }
+    form:focus-within {
+      border-color: teal;
+    }
+    form button {
+      font-size: 22px;
+    }
+    svg {
+      vertical-align: middle;
+    }
+    main {
+      width: min(1100px, 86%);
+      margin: -12px auto 0;
+    }
+    h2 {
+      font-size: 26px;
+      margin: 0;
+    }
+    .titles {
+      margin-bottom: 20px;
+    }
+    .titles nav {
+      font-size: 14px;
+    }
+    .shelf {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 4%;
+      position: relative;
+      --h: clamp(148px, 14vw, 200px);
+    }
+    .shelf:before {
+      content: "";
+      position: absolute;
+      top: var(--h);
+      height: 8px;
+      left: -2%;
+      right: -2%;
+      background: linear-gradient(#cca06d, #97603b 40%, #743d23);
+      box-shadow: 0 6px 12px #73431138;
+    }
+    article {
+      text-align: center;
+    }
+    .arch {
+      height: var(--h);
+      background: linear-gradient(#92634460, #e5ce9e30);
+      clip-path: polygon(
+        0 100%,
+        0 48%,
+        3% 35%,
+        10% 24%,
+        23% 14%,
+        40% 6%,
+        50% 0,
+        60% 6%,
+        77% 14%,
+        90% 24%,
+        97% 35%,
+        100% 48%,
+        100% 100%
+      );
+      display: flex;
+      align-items: end;
+      justify-content: center;
+    }
+    .photo {
+      background-image: url("../samples.webp");
+      background-size: 202% 202%;
+      width: 100%;
+      height: 100%;
+    }
+    h3 {
+      font-size: 17px;
+      margin: 22px 0 2px;
+    }
+    .price {
+      color: #884523;
+      font-size: 15px;
+    }
+    footer {
+      margin: 54px auto 20px;
+      font-size: 13px;
+      border-top: 1px solid #b78a4255;
+      padding-top: 15px;
+    }
+    dialog {
+      background: #fff7e6;
+      color: inherit;
+      border: 0;
+      border-radius: 48% 48% 12px 12px;
+      padding: 55px 30px 24px;
+      text-align: center;
+    }
+    dialog::backdrop {
+      background: #13251b88;
+    }
+    dialog img {
+      width: 120px;
+      mix-blend-mode: multiply;
+    }
+    #intro {
+      position: fixed;
+      inset: 0;
+      z-index: 5;
+      display: grid;
+      place-items: center;
+      overflow: hidden;
+    }
+    #intro[hidden] {
+      display: none;
+    }
+    .wing {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      background: radial-gradient(ellipse, #fff8e6, #ebcfa2);
+      clip-path: inset(0 49.98% 0 0);
+      animation: open 1.15s 2.45s cubic-bezier(0.7, 0, 0.2, 1) forwards;
+      --dx: -55%;
+    }
+    .wing + .wing {
+      clip-path: inset(0 0 0 50%);
+      --dx: 55%;
+    }
+    .mark {
+      text-align: center;
+    }
+    .mark img {
+      width: min(620px, 82vw);
+      display: block;
+      mix-blend-mode: multiply;
+      animation: draw 1.45s cubic-bezier(0.55, 0, 0.18, 1) both;
+    }
+    .mark p {
+      animation: draw 0.7s 1.25s both;
+      margin: 22px 0;
+      font-size: 20px;
+    }
+    #skip {
+      position: absolute;
+      bottom: 6%;
+      font-size: 14px;
+      animation: gone 0.2s 2.3s forwards;
+    }
+    @keyframes open {
+      to {
+        transform: translateX(var(--dx));
+      }
+    }
+    @keyframes draw {
+      0% {
+        clip-path: inset(44% 50% 45% 50%);
+      }
+      55% {
+        clip-path: inset(22% 12% 13% 12%);
+      }
+      100% {
+        clip-path: inset(0);
+      }
+    }
+    @keyframes gone {
+      to {
+        opacity: 0;
+      }
+    }
+    @media (max-width: 720px) {
+      header {
+        font-size: 13px;
+        height: 53px;
+        padding: 0 4%;
+      }
+      nav {
+        gap: 10px;
+      }
+      .hero {
+        background-image:
+          linear-gradient(transparent 82%, #fcf1da), url("1.webp");
+        height: 124vw;
+        padding-top: 49vw;
+        justify-content: flex-start;
+      }
+      .logo {
+        width: 43vw;
+      }
+      h1 {
+        margin: 1vw 0 2vw;
+        font-size: 4vw;
+      }
+      form {
+        width: 69%;
+        font-size: 14px;
+        padding: 0 0 2px;
+      }
+      form button {
+        padding: 0;
+      }
+      .titles {
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-bottom: 14px;
+      }
+      h2 {
+        font-size: 21px;
+      }
+      .titles nav {
+        gap: 16px;
+        font-size: 13px;
+      }
+      .shelf {
+        grid-template-columns: 1fr 1fr;
+        gap: 22px 6%;
+        --h: 34vw;
+      }
+      .shelf:before {
+        display: none;
+      }
+      .arch {
+        border-bottom: 5px solid #955c31;
+      }
+      h3 {
+        font-size: 14px;
+        margin-top: 8px;
+      }
+      .price {
+        font-size: 13px;
+      }
+      main {
+        margin-top: -4vw;
+      }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      #intro {
+        display: none;
+      }
+    }
+  </style>
+  <body>
+    <header>
+      <nav><button id="home">میدان بازار</button><button>حجره‌ها</button></nav>
+      <nav>
+        <button>ورود</button
+        ><button>
+          زنبیل خرید
+          <svg
+            width="21"
+            height="22"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.7"
+          >
+            <path d="M2 9h20l-3 11H5zM6 9l4-6m8 6-4-6M9 12v5m6-5v5" />
+          </svg>
+        </button>
+      </nav>
+    </header>
+    <section class="hero">
+      <img class="logo" src="2.webp" alt="بازارچه" />
+      <h1>هر حجره، یک قصه</h1>
+      <form>
+        <svg
+          width="24"
+          height="24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+        >
+          <circle cx="10" cy="10" r="7" />
+          <path d="M15 15l6 6" /></svg
+        ><input
+          aria-label="جستجو"
+          type="search"
+          placeholder="در پی چه می‌گردی؟"
+        /><button aria-label="جستجو">←</button>
+      </form>
+    </section>
+    <main>
+      <div class="titles">
+        <h2>تازه‌رسیده‌ها</h2>
+        <nav>
+          <button aria-pressed="true">همه</button><button>سفال</button
+          ><button>حصیر</button><button>بافته‌ها</button><button>خوراکی</button>
+        </nav>
+      </div>
+      <div class="shelf"></div>
+      <p id="none" hidden>چنین کالایی نیافتیم.</p>
+      <footer>
+        نمونهٔ طراحی با کالاهای نمایشی<button id="play">
+          ↻ تماشای دوبارهٔ ورود
+        </button>
+      </footer>
+    </main>
+    <dialog>
+      <img src="2.webp" alt="بازارچه" />
+      <h3></h3>
+      <p>این بخش در نمونهٔ نمایشی فعال نیست.</p>
+      <button>بازگشت به بازار</button>
+    </dialog>
+    <div id="intro">
+      <div class="wing">
+        <div class="mark">
+          <img src="2.webp" alt="بازارچه" />
+          <p>✦ ‌ به میدان بازار خوش آمدی ‌ ✦</p>
+        </div>
+      </div>
+      <button id="skip">رد کردن ←</button>
+    </div>
+    <script>
+      const $ = (s) => document.querySelector(s),
+        intro = $("#intro"),
+        wing = $(".wing");
+      wing.after(wing.cloneNode(true));
+      function end() {
+        intro.hidden = true;
+      }
+      wing.onanimationend = (e) => {
+        if (e.animationName === "open") end();
+      };
+      $("#skip").onclick = end;
+      $("#play").onclick = () => {
+        intro.hidden = false;
+        scrollTo(0, 0);
+      };
+      const goods = [
+        ["ماگ سفالی فیروزه‌ای", "۲۴۵"],
+        ["سبد حصیری گیلان", "۳۸۰"],
+        ["کوسن گلیم شیراز", "۴۹۰"],
+        ["عسل کوهستان", "۳۲۵"],
+      ];
+      const filters = [...document.querySelectorAll(".titles button")];
+      function render(i = 0) {
+        filters.forEach((b, j) => b.setAttribute("aria-pressed", j === i));
+        const shelf = $(".shelf");
+        shelf.replaceChildren();
+        goods.forEach(([title, price], j) => {
+          if ((i && i !== j + 1) || !title.includes($("input").value.trim()))
+            return;
+          const el = document.createElement("article");
+          el.innerHTML =
+            '<div class="arch"><div class="photo" style="background-position:' +
+            (j % 2) * 100 +
+            "% " +
+            (j > 1 ? 100 : 0) +
+            '%"></div></div><h3>' +
+            title +
+            '</h3><span class="price">' +
+            price +
+            "٬۰۰۰ تومان</span>";
+          shelf.append(el);
+        });
+        $("#none").hidden = !!shelf.children.length;
+      }
+      filters.forEach(
+        (b, i) =>
+          (b.onclick = () => {
+            $("input").value = "";
+            render(i);
+          }),
+      );
+      $("form").onsubmit = (e) => {
+        e.preventDefault();
+        render();
+        $("main").scrollIntoView();
+      };
+      $("input").oninput = () => render();
+      $("header").onclick = (e) => {
+        const b = e.target.closest("button");
+        if (!b) return;
+        if (b.id === "home") filters[0].click();
+        else {
+          $("dialog h3").textContent = b.textContent;
+          $("dialog").showModal();
+        }
+      };
+      $("dialog button").onclick = () => $("dialog").close();
+      render();
+    </script>
+  </body>
+</html>
