@@ -6,6 +6,7 @@ from fastapi import FastAPI, Request
 
 from app.core.redis_client import get_redis_client
 from app.core.exceptions import AppException
+from app.db.migrations import run_migrations
 from app.db.session import db
 
 from app.api.v1.auth import router as auth_router
@@ -19,6 +20,8 @@ from app.api.v1.order import router as order_router
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     await db.connect()
+    await run_migrations()
+    
     if get_settings().CACHE_ENABLED:
         await get_redis_client().connect()
 

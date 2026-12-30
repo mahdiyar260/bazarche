@@ -1,6 +1,7 @@
 
-from functools import lru_cache
 from pydantic_settings import BaseSettings, SettingsConfigDict
+from functools import lru_cache
+from pathlib import Path
 
 class Settings(BaseSettings):
     APP_NAME: str = "Bazarche"
@@ -24,6 +25,9 @@ class Settings(BaseSettings):
     JWT_SECRET_KEY: str
     JWT_ALGORITHM: str
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 60
+
+    MIGRATIONS_DIR: Path = (Path(__file__).resolve().parents[1] / "db" / "migrations")
+    LOCK_ID: int = 260001
 
     model_config = SettingsConfigDict(
         env_file=".env",
