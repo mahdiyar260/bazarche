@@ -1,4 +1,7 @@
 const messages = {
+  INVALID_IMAGE:
+    "تصویر معتبر با فرمت PNG، JPEG یا WebP و حداکثر ۱۶ مگاپیکسل انتخاب کن.",
+  IMAGE_TOO_LARGE: "حجم تصویر باید حداکثر ۵ مگابایت باشد.",
   INVALID_CREDENTIALS: "نام کاربری یا رمز عبور درست نیست.",
   INVALID_PASSWORD: "رمز عبور درست نیست.",
   INSUFFICIENT_BALANCE: "موجودی کیسهٔ زر کافی نیست. کیف پولت را شارژ کن.",
@@ -24,22 +27,26 @@ export async function api(path, method = "GET", body) {
   const login = path === "auth/login";
   const headers = {};
   if (token) headers.Authorization = "Bearer " + token;
-  if (body && !login) headers["Content-Type"] = "application/json";
+  const upload = body instanceof FormData;
+  if (body && !login && !upload) headers["Content-Type"] = "application/json";
   const res = await fetch(path === "health" ? "/health" : "/api/v1/" + path, {
     method,
     headers,
-    body: login ? new URLSearchParams(body) : JSON.stringify(body),
+    body: upload
+      ? body
+      : login
+        ? new URLSearchParams(body)
+        : JSON.stringify(body),
     cache: "no-store",
   });
   const data = await res.json().catch(() => null);
   if (!res.ok || data === null) {
     const message =
-      res.status === 422
+      messages[data?.error] ||
+      (res.status === 422
         ? "مقدار واردشده را بررسی کنید. " +
           (data?.detail?.[0]?.loc?.at(-1) || "")
-        : messages[data?.error] ||
-          data?.message ||
-          `خطای سرویس بازارچه (${res.status})`;
+        : data?.message || `خطای سرویس بازارچه (${res.status})`);
     throw Object.assign(new Error(message), {
       status: res.status,
       code: data?.error,

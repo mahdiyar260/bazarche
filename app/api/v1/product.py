@@ -1,3 +1,6 @@
+from uuid import UUID
+from fastapi import UploadFile
+from app.services import image_service
 
 from fastapi import APIRouter, Depends, Query, status
 from typing import Literal
@@ -121,3 +124,21 @@ async def rate_product(
         user_id=current_user["id"],
         data=data,
     )
+
+
+@router.post("/{product_id}/images", status_code=201)
+async def upload_image(product_id: int, file: UploadFile, conn=Depends(get_db),
+                       current_user: dict = Depends(get_current_user)) -> list[str]:
+    return await image_service.change_gallery(conn, product_id, current_user, file=file)
+
+
+@router.put("/{product_id}/images/{image_id}/primary")
+async def set_primary_image(product_id: int, image_id: UUID, conn=Depends(get_db),
+                            current_user: dict = Depends(get_current_user)) -> list[str]:
+    return await image_service.change_gallery(conn, product_id, current_user, image_id=image_id)
+
+
+@router.delete("/{product_id}/images/{image_id}")
+async def delete_image(product_id: int, image_id: UUID, conn=Depends(get_db),
+                       current_user: dict = Depends(get_current_user)) -> list[str]:
+    return await image_service.change_gallery(conn, product_id, current_user, image_id=image_id, delete=True)

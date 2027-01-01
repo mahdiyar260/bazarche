@@ -5,6 +5,7 @@ from pathlib import Path
 
 class Settings(BaseSettings):
     APP_NAME: str = "Bazarche"
+    UPLOAD_DIR: Path = Path("uploads/products")
     DEBUG: bool = True
 
     POSTGRES_HOST: str = "localhost"

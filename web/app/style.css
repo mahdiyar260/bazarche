@@ -1097,3 +1097,40 @@ dialog.parchment {
   background: transparent;
   border-inline-start: 3px solid;
 }
+
+.card .cover, .gallery .portrait {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4/3;
+  object-fit: cover;
+  border-radius: 50% 50% 4px 4px / 28% 28% 4px 4px;
+}
+.gallery .portrait { object-fit: contain; border-radius: 4px; }
+.thumbnails { display: flex; gap: 8px; overflow-x: auto; padding: 5px; }
+.thumbnails img { width: 54px; height: 54px; object-fit: cover; }
+.thumbnails [aria-pressed="true"] { outline: 2px solid var(--green); }
+.gallery { min-width: 0; max-width: 100%; }
+.gallery .pick-photo {
+  display: block;
+  position: relative;
+  padding: 10px 0;
+  margin-block: 9px;
+  border-block: 1px solid var(--line);
+  text-align: center;
+}
+.pick-photo span {
+  display: flex;
+  gap: 7px;
+  justify-content: center;
+  align-items: center;
+  color: var(--green);
+}
+.pick-photo input[type=file] {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+.pick-photo:focus-within { outline: 2px solid var(--green); }

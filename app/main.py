@@ -1,3 +1,4 @@
+from fastapi.staticfiles import StaticFiles
 
 from contextlib import asynccontextmanager
 from fastapi.responses import JSONResponse
@@ -72,3 +73,6 @@ app.include_router(product_router, prefix="/api/v1")
 app.include_router(wallet_router, prefix="/api/v1")
 app.include_router(cart_router, prefix="/api/v1")
 app.include_router(order_router, prefix="/api/v1")
+
+get_settings().UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
+app.mount("/uploads/products", StaticFiles(directory=get_settings().UPLOAD_DIR), name="products")

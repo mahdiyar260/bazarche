@@ -17,6 +17,7 @@ class ProductUpdateRequest(BaseModel):
     is_active: bool | None = None
 
 class ProductResponse(BaseModel):
+    images: list[str] = Field(default_factory=list)
     id: int
     vendor_id: int
     title: str

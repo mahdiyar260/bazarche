@@ -6,6 +6,7 @@ export default process.env.STATIC_EXPORT === "1"
       async rewrites() {
         return [
           { source: "/health", destination: api + "/health" },
+          { source: "/uploads/:path*", destination: api + "/uploads/:path*" },
           { source: "/api/v1/:path*", destination: api + "/api/v1/:path*" },
         ];
       },

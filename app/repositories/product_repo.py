@@ -45,6 +45,7 @@ async def get_product_by_id(
             p.sales_count,
             p.is_active,
             p.created_at,
+            ARRAY(SELECT path FROM product_images WHERE product_id = p.id ORDER BY is_primary DESC, id) AS images,
             p.updated_at,
             v.owner_id,
             v.is_active as vendor_is_active
@@ -110,6 +111,7 @@ async def list_products(
             p.sales_count,
             p.is_active,
             p.created_at,
+            ARRAY(SELECT path FROM product_images WHERE product_id = p.id ORDER BY is_primary DESC, id) AS images,
             p.updated_at
         FROM products p
         INNER JOIN vendors v ON v.id = p.vendor_id
@@ -128,8 +130,9 @@ async def list_products_by_vendor(
     query = """
         SELECT 
             id, vendor_id, title, description, price, stock,
-            rating, sales_count, is_active, created_at, updated_at
-        FROM products
+            rating, sales_count, is_active, created_at, updated_at,
+            ARRAY(SELECT path FROM product_images WHERE product_id = p.id ORDER BY is_primary DESC, id) AS images
+        FROM products p
         WHERE vendor_id = $1
         ORDER BY created_at DESC
         LIMIT $2 OFFSET $3
@@ -155,7 +158,8 @@ async def update_product(
             is_active = COALESCE($6, is_active),
             updated_at = NOW()
         WHERE id = $1
-        RETURNING id, vendor_id, title, description, price, stock, rating, sales_count, is_active, created_at, updated_at;
+        RETURNING id, vendor_id, title, description, price, stock, rating, sales_count, is_active, created_at, updated_at,
+            ARRAY(SELECT path FROM product_images WHERE product_id = products.id ORDER BY is_primary DESC, id) AS images;
     """
     return await conn.fetchrow(query, product_id, title, description, price, stock, is_active)
 
@@ -228,3 +232,34 @@ async def recalculate_product_ratings(
         RETURNING p.id AS product_id, p.rating, stats.rating_count, p.updated_at;
     """
     return await conn.fetchrow(query, product_id)
+
+
+async def lock_gallery(conn: asyncpg.Connection, product_id: int):
+    return await conn.fetchval("""
+        SELECT v.owner_id FROM products p
+        INNER JOIN vendors v ON v.id = p.vendor_id
+        WHERE p.id = $1 FOR UPDATE OF p
+    """, product_id)
+
+
+async def list_images(conn: asyncpg.Connection, product_id: int) -> list[str]:
+    rows = await conn.fetch("""
+        SELECT path FROM product_images WHERE product_id = $1
+        ORDER BY is_primary DESC, id
+    """, product_id)
+    return [row["path"] for row in rows]
+
+
+async def add_image(conn: asyncpg.Connection, product_id: int, path: str, primary: bool):
+    await conn.execute("""
+        INSERT INTO product_images(product_id, path, is_primary) VALUES ($1, $2, $3)
+    """, product_id, path, primary)
+
+
+async def set_cover(conn: asyncpg.Connection, product_id: int, path: str):
+    await conn.execute("UPDATE product_images SET is_primary = FALSE WHERE product_id = $1 AND is_primary", product_id)
+    await conn.execute("UPDATE product_images SET is_primary = TRUE WHERE product_id = $1 AND path = $2", product_id, path)
+
+
+async def delete_image(conn: asyncpg.Connection, product_id: int, path: str):
+    await conn.execute("DELETE FROM product_images WHERE product_id = $1 AND path = $2", product_id, path)

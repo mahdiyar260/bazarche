@@ -1,4 +1,5 @@
 "use client";
+import Gallery from "./Gallery";
 import Opening, { Wordmark } from "./Opening";
 import { useEffect, useRef, useState } from "react";
 import {
@@ -341,9 +342,11 @@ export default function Page() {
   }
   function edit(path, method, body) {
     run(async () => {
-      await api(path, method, body);
+      const saved = await api(path, method, body);
       P(0);
       refresh();
+      if (path === "products" && method === "POST")
+        return show("ویرایش محصول", { product: saved });
       await manage();
     });
   }
@@ -527,10 +530,14 @@ export default function Page() {
               ) : (
                 <>
                   <button className="card" onClick={() => run(() => detail(x))}>
-                    <div className="row niche">
-                      <Package />
-                      <small>مشاهده محصول ‹</small>
-                    </div>
+                    {x.images?.length ? (
+                      <img className="cover" src={x.images[0]} alt="" />
+                    ) : (
+                      <div className="row niche">
+                        <Package />
+                        <small>مشاهده محصول ‹</small>
+                      </div>
+                    )}
                     <h3>{x.title}</h3>
                     <div className="row">
                       <span>{"حجره " + num(x.vendor_id)}</span>
@@ -680,7 +687,9 @@ export default function Page() {
                     key={key}
                     className="row"
                     aria-pressed={query.sort_by === key}
-                    onClick={() => catalog({ ...query, sort_by: key }, false, shop)}
+                    onClick={() =>
+                      catalog({ ...query, sort_by: key }, false, shop)
+                    }
                   >
                     {label}
                     {query.sort_by === key && <Check size={18} />}
@@ -738,6 +747,7 @@ export default function Page() {
             {title === "جزئیات محصول" && (
               <>
                 <h3>{p.title}</h3>
+                <Gallery product={p} />
                 <p>{p.description}</p>
                 <b>{money(p.price)}</b>
 
@@ -960,6 +970,24 @@ export default function Page() {
                     (obj ? "/" + obj.id : "");
                 return (
                   <>
+                    {p && (
+                      <Gallery
+                        product={p}
+                        change={(action) =>
+                          run(async () => {
+                            const update = (images) => {
+                              M((previous) => ({
+                                ...previous,
+                                product: { ...previous.product, images },
+                              }));
+                              refresh();
+                            };
+                            const result = await action(update);
+                            if (result) update(result);
+                          })
+                        }
+                      />
+                    )}
                     <Form
                       names={
                         store
@@ -967,7 +995,7 @@ export default function Page() {
                           : "title description price stock"
                       }
                       initial={obj}
-                      label="ذخیره"
+                      label={store || obj ? "ذخیره" : "ثبت و افزودن تصویر"}
                       submit={(data) =>
                         edit(path, obj ? "PATCH" : "POST", data)
                       }
