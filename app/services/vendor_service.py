@@ -201,7 +201,7 @@ async def delete_vendor(
     )
 
     user = await user_repo.get_user_by_id(conn, current_user["id"])
-    if not user or not await asyncio.to_thread(verify_password, password, user["hash_password"]):
+    if not user or not await asyncio.to_thread(verify_password, password, user["password_hash"]):
         raise UnauthorizedError(
             message="Invalid password.",
             code="INVALID_PASSWORD"
