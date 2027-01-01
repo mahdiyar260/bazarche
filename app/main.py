@@ -1,3 +1,4 @@
+from app.api.v1.favorite import router as favorite_router
 from fastapi.staticfiles import StaticFiles
 
 from contextlib import asynccontextmanager
@@ -70,6 +71,7 @@ app.include_router(auth_router, prefix="/api/v1")
 app.include_router(user_router, prefix="/api/v1")
 app.include_router(vendor_router, prefix="/api/v1")
 app.include_router(product_router, prefix="/api/v1")
+app.include_router(favorite_router, prefix="/api/v1")
 app.include_router(wallet_router, prefix="/api/v1")
 app.include_router(cart_router, prefix="/api/v1")
 app.include_router(order_router, prefix="/api/v1")

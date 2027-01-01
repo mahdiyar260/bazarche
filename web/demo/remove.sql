@@ -13,6 +13,7 @@ BEGIN
         SELECT FROM products p JOIN vendors v ON v.id=p.vendor_id
         WHERE v.owner_id=ANY(ids) AND (
           EXISTS (SELECT FROM cart_items c WHERE c.product_id=p.id)
+          OR EXISTS (SELECT FROM favorites f WHERE f.product_id=p.id AND NOT f.user_id=ANY(ids))
           OR EXISTS (SELECT FROM product_ratings r WHERE r.product_id=p.id AND NOT r.user_id=ANY(ids))
           OR EXISTS (SELECT FROM order_items i JOIN orders o ON o.id=i.order_id
                      WHERE i.product_id=p.id AND NOT o.user_id=ANY(ids))

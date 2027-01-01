@@ -4,6 +4,7 @@ import Opening, { Wordmark } from "./Opening";
 import { useEffect, useRef, useState } from "react";
 import {
   Store,
+  Heart,
   Search,
   UserRound,
   ArrowLeft,
@@ -280,9 +281,18 @@ export default function Page() {
     if (!user) return show("ورود", { resume: fn });
     run(fn);
   }
+  async function favorites(offset = 0) {
+    show("دل‌پسندها", {
+      rows: await api("favorites?offset=" + offset),
+      offset,
+    });
+  }
   async function detail(p) {
     show("جزئیات محصول", {
       product: await api("products/" + p.id),
+      favorite: await api(
+        sessionToken() ? "favorites/" + p.id : "products/" + p.id + "/likes",
+      ),
     });
   }
   async function changeCart(path = "", method = "GET", body) {
@@ -656,6 +666,10 @@ export default function Page() {
                   <Store />
                   حجره من
                 </button>
+                <button className="line" onClick={() => run(() => favorites())}>
+                  <Heart />
+                  دل‌پسندها
+                </button>
                 <button onClick={logout}>
                   <LogOut />
                   بدرود بازار
@@ -744,10 +758,48 @@ export default function Page() {
                 </button>
               </>
             )}
+            {title === "دل‌پسندها" && (
+              <>
+                {!modal.rows.length && <p>در این صفحه کالایی نیست.</p>}
+                {modal.rows.map((item) => (
+                  <button
+                    className="line"
+                    key={item.id}
+                    onClick={() => run(() => detail(item))}
+                  >
+                    <Heart fill="currentColor" />
+                    {item.title} · {money(item.price)}
+                  </button>
+                ))}
+                {pager(favorites)}
+              </>
+            )}
             {title === "جزئیات محصول" && (
               <>
                 <h3>{p.title}</h3>
                 <Gallery product={p} />
+                <button
+                  className="line"
+                  aria-pressed={modal.favorite.liked}
+                  onClick={() =>
+                    auth(async () => {
+                      const favorite = await api(
+                        "favorites/" + p.id,
+                        modal.favorite.liked ? "DELETE" : "PUT",
+                      );
+                      show(title, { ...modal, favorite });
+                    })
+                  }
+                >
+                  <Heart
+                    color="#983d28"
+                    fill={modal.favorite.liked ? "#983d28" : "none"}
+                  />
+                  {modal.favorite.liked
+                    ? "برداشتن از دل‌پسندها"
+                    : "افزودن به دل‌پسندها"}{" "}
+                  · {num(modal.favorite.likes)}
+                </button>
                 <p>{p.description}</p>
                 <b>{money(p.price)}</b>
 
@@ -769,6 +821,7 @@ export default function Page() {
                               { score },
                             );
                             show(title, {
+                              favorite: modal.favorite,
                               product: { ...p, rating: r.rating },
                               score,
                             });
