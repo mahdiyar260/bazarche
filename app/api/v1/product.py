@@ -1,3 +1,5 @@
+from app.schemas.vendor_schema import VendorResponse
+from app.services import vendor_service
 from uuid import UUID
 from fastapi import UploadFile
 from app.services import image_service
@@ -142,3 +144,8 @@ async def set_primary_image(product_id: int, image_id: UUID, conn=Depends(get_db
 async def delete_image(product_id: int, image_id: UUID, conn=Depends(get_db),
                        current_user: dict = Depends(get_current_user)) -> list[str]:
     return await image_service.change_gallery(conn, product_id, current_user, image_id=image_id, delete=True)
+
+
+@router.get("/{product_id}/vendor", response_model=VendorResponse)
+async def get_product_vendor(product_id: int, conn: asyncpg.Connection = Depends(get_db)):
+    return await vendor_service.get_product_vendor(conn, product_id)

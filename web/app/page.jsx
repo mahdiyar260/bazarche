@@ -281,6 +281,22 @@ export default function Page() {
     if (!user) return show("ورود", { resume: fn });
     run(fn);
   }
+  function vendorLink(id) {
+    return (
+      <button
+        className="vendor-link"
+        onClick={() =>
+          run(async () => {
+            const store = await api("products/" + id + "/vendor");
+            catalog({ ...empty, vendor_id: store.id }, false, store);
+            document.getElementById("catalog")?.scrollIntoView();
+          })
+        }
+      >
+        <Store size={16} /> دیدن حجره
+      </button>
+    );
+  }
   async function favorites(offset = 0) {
     show("دل‌پسندها", {
       rows: await api("favorites?offset=" + offset),
@@ -550,7 +566,7 @@ export default function Page() {
                     )}
                     <h3>{x.title}</h3>
                     <div className="row">
-                      <span>{"حجره " + num(x.vendor_id)}</span>
+                      <span>امتیاز</span>
 
                       <span>
                         <Star size={15} />
@@ -559,6 +575,7 @@ export default function Page() {
                     </div>
                     <b>{x.stock === 0 ? "ناموجود" : money(x.price)}</b>
                   </button>
+                  {vendorLink(x.id)}
                 </>
               )}
             </article>
@@ -762,14 +779,17 @@ export default function Page() {
               <>
                 {!modal.rows.length && <p>در این صفحه کالایی نیست.</p>}
                 {modal.rows.map((item) => (
-                  <button
-                    className="line"
-                    key={item.id}
-                    onClick={() => run(() => detail(item))}
-                  >
-                    <Heart fill="currentColor" />
-                    {item.title} · {money(item.price)}
-                  </button>
+                  <div key={item.id}>
+                    <button
+                      className="line"
+                      key={item.id}
+                      onClick={() => run(() => detail(item))}
+                    >
+                      <Heart fill="currentColor" />
+                      {item.title} · {money(item.price)}
+                    </button>
+                    {vendorLink(item.id)}
+                  </div>
                 ))}
                 {pager(favorites)}
               </>
@@ -778,6 +798,7 @@ export default function Page() {
               <>
                 <h3>{p.title}</h3>
                 <Gallery product={p} />
+                {vendorLink(p.id)}
                 <button
                   className="line"
                   aria-pressed={modal.favorite.liked}
@@ -858,6 +879,7 @@ export default function Page() {
                   {cart.items.map((x) => (
                     <div key={x.id}>
                       <b>{x.title}</b>
+                      {vendorLink(x.product_id)}
                       <div className="row">
                         <button
                           aria-label="افزایش تعداد"
@@ -976,6 +998,7 @@ export default function Page() {
                 {order.items.map((x) => (
                   <div key={x.id}>
                     {x.title} × {num(x.quantity)} • {money(x.subtotal)}
+                    {vendorLink(x.product_id)}
                   </div>
                 ))}
                 <b>جمع {money(order.total_amount)}</b>

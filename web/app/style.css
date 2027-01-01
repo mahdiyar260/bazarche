@@ -1134,3 +1134,13 @@ dialog.parchment {
   cursor: pointer;
 }
 .pick-photo:focus-within { outline: 2px solid var(--green); }
+
+.vendor-link {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 9px 4px;
+  color: var(--green);
+  font-size: 14px;
+}
+article:has(> .vendor-link) > .card { height: auto; }

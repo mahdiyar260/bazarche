@@ -216,3 +216,10 @@ async def delete_vendor(
     await cache.bump_namespace_version(VendorCachePolicy.LIST_NAMESPACE)
     await cache.bump_namespace_version("products:list")
     return result
+
+
+async def get_product_vendor(conn: asyncpg.Connection, product_id: int) -> dict:
+    vendor = await vendor_repo.get_vendor_by_product_id(conn, product_id)
+    if not vendor:
+        raise NotFoundError("Vendor not found.", "VENDOR_NOT_FOUND")
+    return dict(vendor)

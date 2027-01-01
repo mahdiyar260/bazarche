@@ -111,3 +111,13 @@ async def deactivate_vendor(
         RETURNING id, owner_id, title, slug, description, is_active, created_at, updated_at 
     """
     return await conn.fetchrow(query, vendor_id)
+
+
+async def get_vendor_by_product_id(conn: asyncpg.Connection, product_id: int):
+    query = """
+        SELECT v.id, v.title, v.slug, v.description, v.is_active, v.created_at, v.updated_at
+        FROM products p
+        INNER JOIN vendors v ON v.id = p.vendor_id
+        WHERE p.id = $1 AND p.is_active AND v.is_active
+    """
+    return await conn.fetchrow(query, product_id)
