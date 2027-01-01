@@ -15,3 +15,5 @@ web/*
 web/demo/*
 !web/demo/seed.sql
 **/.env*
+
+!deploy/
